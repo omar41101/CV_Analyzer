@@ -1,0 +1,28 @@
+
+📊 RAPPORT D'ANALYSE DU CV
+==========================
+
+🎯 Score global: 48/100
+🌐 Langue détectée: Français
+
+📋 SECTIONS TROUVÉES:
+   - Expérience: ✅ Présent
+   - Éducation: ❌ Manquant
+   - Compétences: ✅ Présent
+   - Projets: ✅ Présent
+   - Formation: ❌ Manquant
+
+🔍 COUVERTURE DES COMPÉTENCES (BACKEND):
+   - 5/10 compétences trouvées
+   - Taux de couverture: 50.0%
+
+📈 RÉSULTATS CHIFFRÉS TROUVÉS:
+   - Aucun résultat chiffré trouvé
+
+💡 RECOMMANDATIONS:
+   1. Ajouter une section 'ÉDUCATION'
+   2. Ajouter une section 'FORMATION'
+   3. Ajouter ces compétences backend: express, base de données, mysql, postgresql, serveur
+   4. Ajouter plus de résultats chiffrés (pourcentages, chiffres concrets)
+   5. Personnaliser le CV pour le poste de backend
+   6. Mettre en avant les accomplissements plutôt que les tâches

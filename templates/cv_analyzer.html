@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Analyseur de CV Intelligent</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      :root {
+        --primary: #1e40af;
+        --secondary: #6b7280;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --dark: #111827;
+        --light: #f9fafb;
+        --gradient-start: #4f46e5;
+        --gradient-end: #7c3aed;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
+        min-height: 100vh;
+        padding: 1.5rem;
+        color: var(--dark);
+      }
+
+      .container {
+        max-width: 1280px;
+        margin: 0 auto;
+        background: var(--light);
+        border-radius: 1rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        overflow: hidden;
+      }
+
+      .header {
+        background: var(--dark);
+        color: white;
+        padding: 2.5rem;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+      }
+
+      .header p {
+        font-size: 1rem;
+        opacity: 0.85;
+        max-width: 600px;
+        margin: 0 auto;
+      }
+
+      .main-content {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        padding: 2rem;
+      }
+
+      @media (max-width: 1024px) {
+        .main-content {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .upload-section {
+        background: white;
+        padding: 2rem;
+        border-radius: 0.75rem;
+        border: 2px dashed #d1d5db;
+        transition: transform 0.3s ease;
+      }
+
+      .upload-section:hover {
+        transform: translateY(-2px);
+      }
+
+      .form-group {
+        margin-bottom: 1.5rem;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: var(--dark);
+      }
+
+      select,
+      button,
+      textarea {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.5rem;
+        font-size: 1rem;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      }
+
+      select:focus,
+      button:focus,
+      textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+      }
+
+      select {
+        background: white;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 24 24' stroke='%231f2937' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        background-size: 1rem;
+      }
+
+      button {
+        background: var(--primary);
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        padding: 0.75rem 1.5rem;
+        transition: background-color 0.3s ease, transform 0.2s ease;
+      }
+
+      button:hover {
+        background: #1e3a8a;
+        transform: translateY(-2px);
+      }
+
+      button:disabled {
+        background: #9ca3af;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .file-upload {
+        position: relative;
+        margin: 1.5rem 0;
+      }
+
+      .file-upload input {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .file-upload-label {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2.5rem;
+        text-align: center;
+        border: 2px dashed #d1d5db;
+        border-radius: 0.5rem;
+        background: white;
+        transition: all 0.3s ease;
+      }
+
+      .file-upload-label:hover {
+        border-color: var(--primary);
+        background: #eff6ff;
+        transform: scale(1.01);
+      }
+
+      .file-upload-label h3 {
+        font-size: 1.25rem;
+        font-weight: 500;
+        margin: 0.5rem 0;
+      }
+
+      .file-upload-label p {
+        font-size: 0.9rem;
+        color: #6b7280;
+      }
+
+      .results-section {
+        display: none;
+        padding: 2rem;
+        background: white;
+        border-radius: 0.75rem;
+      }
+
+      .score-display {
+        text-align: center;
+        padding: 2rem;
+        background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
+        color: white;
+        border-radius: 0.75rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .score-container {
+        display: flex;
+        justify-content: center;
+        gap: 2rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .score-circle {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.75rem;
+        font-weight: 700;
+        border: 3px solid;
+        transition: transform 0.3s ease;
+      }
+
+      .score-circle:hover {
+        transform: scale(1.05);
+      }
+
+      .analysis-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1rem;
+        margin: 1.5rem 0;
+      }
+
+      .metric-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        transition: transform 0.3s ease;
+      }
+
+      .metric-card:hover {
+        transform: translateY(-3px);
+      }
+
+      .metric-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin: 0.75rem 0;
+        color: var(--primary);
+      }
+
+      .recommendations, .cross-role-analysis {
+        margin-top: 2rem;
+      }
+
+      .recommendation-item, .role-item {
+        background: white;
+        padding: 1rem;
+        margin: 0.75rem 0;
+        border-radius: 0.5rem;
+        border-left: 4px solid var(--primary);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        transition: transform 0.3s ease;
+      }
+
+      .recommendation-item:hover, .role-item:hover {
+        transform: translateX(3px);
+      }
+
+      .keyword-tip {
+        background: #eff6ff;
+        border-left-color: #3b82f6;
+      }
+
+      .priority-high, .role-high {
+        border-left-color: var(--danger);
+      }
+
+      .priority-medium, .role-medium {
+        border-left-color: var(--warning);
+      }
+
+      .priority-low, .role-low {
+        border-left-color: var(--success);
+      }
+
+      .loading, .pre-analysis {
+        display: none;
+        text-align: center;
+        padding: 1.5rem;
+        background: white;
+        border-radius: 0.5rem;
+        margin-top: 1rem;
+      }
+
+      .spinner {
+        border: 4px solid #e5e7eb;
+        border-top: 4px solid var(--primary);
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1rem;
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+
+      .error {
+        background: #fef2f2;
+        color: var(--danger);
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin: 0.75rem 0;
+        border-left: 4px solid var(--danger);
+      }
+
+      .success {
+        background: #ecfdf5;
+        color: #065f46;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin: 0.75rem 0;
+        border-left: 4px solid var(--success);
+      }
+
+      .warning {
+        background: #fefce8;
+        color: #854d0e;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin: 0.75rem 0;
+        border-left: 4px solid var(--warning);
+      }
+
+      .tab-container {
+        margin: 1.5rem 0;
+      }
+
+      .tabs {
+        display: flex;
+        margin-bottom: 1rem;
+        border-bottom: 1px solid #d1d5db;
+      }
+
+      .tab {
+        padding: 0.75rem 1.5rem;
+        background: #e5e7eb;
+        border: none;
+        cursor: pointer;
+        margin-right: 0.25rem;
+        border-radius: 0.5rem 0.5rem 0 0;
+        font-weight: 500;
+        transition: all 0.3s ease;
+      }
+
+      .tab:hover {
+        background: #d1d5db;
+      }
+
+      .tab.active {
+        background: var(--primary);
+        color: white;
+      }
+
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      .skill-tag {
+        display: inline-block;
+        background: #dbeafe;
+        color: var(--primary);
+        padding: 0.3rem 0.6rem;
+        border-radius: 0.3rem;
+        margin: 0.2rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+      }
+
+      .action-buttons {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+      }
+
+      .action-buttons button {
+        flex: 1;
+        padding: 0.75rem;
+        font-size: 0.95rem;
+      }
+
+      .btn-secondary {
+        background: var(--secondary) !important;
+      }
+
+      .btn-secondary:hover {
+        background: #4b5563 !important;
+      }
+
+      #crossRoleChart {
+        max-height: 300px;
+        margin-bottom: 1.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1><span>🔍</span> Analyseur de CV Intelligent</h1>
+        <p>Analysez et optimisez votre CV pour maximiser vos chances de décrocher le poste de vos rêves</p>
+      </div>
+
+      <div class="main-content">
+        <div class="upload-section">
+          <div class="tab-container">
+            <div class="tabs">
+              <button class="tab active" onclick="switchTab('upload')">📤 Upload Fichier</button>
+              <button class="tab" onclick="switchTab('text')">📝 Coller le Texte</button>
+            </div>
+
+            <div id="upload-tab" class="tab-content active">
+              <h2>Uploader votre CV</h2>
+              <div class="form-group">
+                <label for="targetRole">Poste cible :</label>
+                <select id="targetRole">
+                  <option value="backend">Développeur Backend</option>
+                  <option value="frontend">Développeur Frontend</option>
+                  <option value="blockchain">Développeur Blockchain</option>
+                  <option value="devops">Ingénieur DevOps</option>
+                  <option value="marketing">Marketing</option>
+                  <option value="data_science">Data Science</option>
+                  <option value="project_management">Gestion de Projet</option>
+                </select>
+              </div>
+
+              <div class="file-upload">
+                <input type="file" id="resumeFile" accept=".pdf,.txt" />
+                <label for="resumeFile" class="file-upload-label" id="fileUploadLabel">
+                  <div>📄</div>
+                  <h3>Cliquez ou glissez-déposez votre CV</h3>
+                  <p>Formats supportés : PDF, TXT (max 5 Mo)</p>
+                </label>
+              </div>
+
+              <div id="fileInfo"></div>
+              <div id="preAnalysis" class="pre-analysis"></div>
+
+              <button onclick="analyzeResume()" id="analyzeBtn" disabled>Analyser le CV</button>
+            </div>
+
+            <div id="text-tab" class="tab-content">
+              <h2>Coller le texte de votre CV</h2>
+              <div class="form-group">
+                <label for="targetRoleText">Poste cible :</label>
+                <select id="targetRoleText">
+                  <option value="backend">Développeur Backend</option>
+                  <option value="frontend">Développeur Frontend</option>
+                  <option value="blockchain">Développeur Blockchain</option>
+                  <option value="devops">Ingénieur DevOps</option>
+                  <option value="marketing">Marketing</option>
+                  <option value="data_science">Data Science</option>
+                  <option value="project_management">Gestion de Projet</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="resumeText">Contenu du CV :</label>
+                <textarea
+                  id="resumeText"
+                  rows="12"
+                  placeholder="Collez le contenu de votre CV ici..."
+                ></textarea>
+              </div>
+
+              <div id="preAnalysisText" class="pre-analysis"></div>
+              <button onclick="analyzeText()" id="analyzeTextBtn">Analyser le Texte</button>
+            </div>
+          </div>
+
+          <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyse en cours...</p>
+          </div>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+          <h2>📊 Résultats de l'analyse</h2>
+          <div id="resultsContent"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js";
+
+      const API_URL = "http://127.0.0.1:5000";
+      const fileInput = document.getElementById("resumeFile");
+      const fileUploadLabel = document.getElementById("fileUploadLabel");
+      const fileInfo = document.getElementById("fileInfo");
+      const analyzeBtn = document.getElementById("analyzeBtn");
+      const loading = document.getElementById("loading");
+      const resultsSection = document.getElementById("resultsSection");
+      const resultsContent = document.getElementById("resultsContent");
+      const resumeText = document.getElementById("resumeText");
+      const preAnalysis = document.getElementById("preAnalysis");
+      const preAnalysisText = document.getElementById("preAnalysisText");
+
+      let currentAnalysis = null;
+
+      const keywords = {
+        backend: {
+          fr: ['node.js', 'express', 'api', 'rest', 'graphql', 'microservices', 'mongodb', 
+               'mysql', 'postgresql', 'redis', 'docker', 'kubernetes', 'aws', 'azure', 
+               'server', 'backend', 'architecture', 'sql', 'nosql', 'authentication'],
+          en: ['node.js', 'express', 'api', 'rest', 'graphql', 'microservices', 'mongodb',
+               'mysql', 'postgresql', 'redis', 'docker', 'kubernetes', 'aws', 'azure',
+               'server', 'backend', 'architecture', 'sql', 'nosql', 'authentication'],
+          weights: {
+            'node.js': 2, 'express': 2, 'api': 2, 'microservices': 2,
+            'docker': 1.5, 'kubernetes': 1.5, 'aws': 1.5, 'mongodb': 1.5
+          }
+        },
+        frontend: {
+          fr: ['react', 'angular', 'vue', 'javascript', 'typescript', 'html', 'css', 
+               'sass', 'redux', 'webpack', 'responsive', 'ux', 'ui', 'frontend'],
+          en: ['react', 'angular', 'vue', 'javascript', 'typescript', 'html', 'css',
+               'sass', 'redux', 'webpack', 'responsive', 'ux', 'ui', 'frontend'],
+          weights: {
+            'react': 2, 'angular': 2, 'vue': 2, 'typescript': 1.5,
+            'redux': 1.5, 'webpack': 1.5
+          }
+        },
+        blockchain: {
+          fr: ['solidity', 'web3', 'ethereum', 'smart contract', 'nft', 'blockchain', 
+               'crypto', 'defi', 'token', 'metamask', 'hardhat', 'truffle'],
+          en: ['solidity', 'web3', 'ethereum', 'smart contract', 'nft', 'blockchain',
+               'crypto', 'defi', 'token', 'metamask', 'hardhat', 'truffle'],
+          weights: {
+            'solidity': 2, 'web3': 2, 'ethereum': 2, 'smart contract': 2,
+            'defi': 1.5, 'nft': 1.5
+          }
+        },
+        devops: {
+          fr: ['docker', 'kubernetes', 'aws', 'azure', 'ci/cd', 'jenkins', 'git', 
+               'déploiement', 'infrastructure', 'monitoring', 'terraform', 'ansible'],
+          en: ['docker', 'kubernetes', 'aws', 'azure', 'ci/cd', 'jenkins', 'git',
+               'deployment', 'infrastructure', 'monitoring', 'terraform', 'ansible'],
+          weights: {
+            'docker': 2, 'kubernetes': 2, 'aws': 2, 'ci/cd': 2,
+            'terraform': 1.5, 'jenkins': 1.5
+          }
+        },
+        marketing: {
+          fr: ['marketing', 'campagne', 'publicité', 'seo', 'sem', 'branding', 
+               'réseaux sociaux', 'analyse de marché', 'content marketing', 'email marketing', 
+               'google analytics', 'stratégie digitale', 'social media', 'market analysis'],
+          en: ['marketing', 'campaign', 'advertising', 'seo', 'sem', 'branding', 
+               'social media', 'market analysis', 'content marketing', 'email marketing', 
+               'google analytics', 'digital strategy', 'digital marketing', 'product marketing'],
+          weights: {
+            'seo': 2, 'sem': 2, 'branding': 2, 'content marketing': 2, 'digital marketing': 2,
+            'google analytics': 1.5, 'social media': 1.5, 'email marketing': 1.5
+          }
+        },
+        data_science: {
+          fr: ['python', 'r', 'machine learning', 'deep learning', 'data analysis', 
+               'statistiques', 'pandas', 'numpy', 'tensorflow', 'sklearn', 'visualisation', 
+               'big data', 'sql', 'data visualization', 'predictive modeling'],
+          en: ['python', 'r', 'machine learning', 'deep learning', 'data analysis', 
+               'statistics', 'pandas', 'numpy', 'tensorflow', 'sklearn', 'visualization', 
+               'big data', 'sql', 'data visualization', 'predictive modeling'],
+          weights: {
+            'python': 2, 'machine learning': 2, 'deep learning': 2, 'pandas': 1.5,
+            'tensorflow': 1.5, 'sql': 1.5, 'data analysis': 1.5, 'statistics': 1.5
+          }
+        },
+        project_management: {
+          fr: ['gestion de projet', 'agile', 'scrum', 'kanban', 'pmp', 'prince2', 
+               'planification', 'budget', 'leadership', 'coordination', 'jira', 'trello',
+               'project planning', 'risk management', 'stakeholder management'],
+          en: ['project management', 'agile', 'scrum', 'kanban', 'pmp', 'prince2', 
+               'planning', 'budget', 'leadership', 'coordination', 'jira', 'trello',
+               'project planning', 'risk management', 'stakeholder management'],
+          weights: {
+            'agile': 2, 'scrum': 2, 'project management': 2, 'leadership': 1.5,
+            'jira': 1.5, 'pmp': 1.5, 'risk management': 1.5, 'stakeholder management': 1.5
+          }
+        }
+      };
+
+      const requiredSections = {
+        fr: ['expérience', 'éducation', 'compétences', 'projets', 'formation', 'langues'],
+        en: ['experience', 'education', 'skills', 'projects', 'training', 'languages']
+      };
+
+      function debounce(func, wait) {
+        let timeout;
+        return function (...args) {
+          clearTimeout(timeout);
+          timeout = setTimeout(() => func.apply(this, args), wait);
+        };
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        document.querySelector(`.tab[onclick="switchTab('${tabName}')"]`).classList.add('active');
+        document.getElementById(`${tabName}-tab`).classList.add('active');
+      }
+
+      fileUploadLabel.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        fileUploadLabel.classList.add('dragover');
+      });
+
+      fileUploadLabel.addEventListener('dragleave', () => {
+        fileUploadLabel.classList.remove('dragover');
+      });
+
+      fileUploadLabel.addEventListener('drop', (e) => {
+        e.preventDefault();
+        fileUploadLabel.classList.remove('dragover');
+        if (e.dataTransfer.files.length) {
+          fileInput.files = e.dataTransfer.files;
+          updateFileInfo();
+          preAnalyzeResume('upload');
+        }
+      });
+
+      fileInput.addEventListener('change', () => {
+        updateFileInfo();
+        preAnalyzeResume('upload');
+      });
+
+      resumeText.addEventListener('input', debounce(() => preAnalyzeResume('text'), 500));
+
+      function updateFileInfo() {
+        if (fileInput.files.length > 0) {
+          const file = fileInput.files[0];
+          if (file.size > 5 * 1024 * 1024) {
+            fileInfo.innerHTML = `
+              <div class="error">
+                <strong>Erreur :</strong> Le fichier dépasse la limite de 5 Mo
+              </div>
+            `;
+            analyzeBtn.disabled = true;
+            return;
+          }
+          fileInfo.innerHTML = `
+            <div class="success">
+              <strong>Fichier sélectionné :</strong> ${file.name}<br>
+              <strong>Taille :</strong> ${(file.size / 1024 / 1024).toFixed(2)} Mo<br>
+              <strong>Type :</strong> ${file.type || 'Inconnu'}
+            </div>
+          `;
+          analyzeBtn.disabled = false;
+        } else {
+          fileInfo.innerHTML = '';
+          analyzeBtn.disabled = true;
+        }
+      }
+
+      async function preAnalyzeResume(source) {
+        let text = '';
+        let targetRole = source === 'upload' ? 
+          document.getElementById('targetRole').value : 
+          document.getElementById('targetRoleText').value;
+        const preAnalysisDiv = source === 'upload' ? preAnalysis : preAnalysisText;
+
+        try {
+          if (source === 'upload' && fileInput.files.length > 0) {
+            const file = fileInput.files[0];
+            if (file.type === 'application/pdf') {
+              text = await extractTextFromPDF(file);
+            } else if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
+              text = await file.text();
+            } else {
+              throw new Error('Format de fichier non supporté');
+            }
+          } else if (source === 'text') {
+            text = resumeText.value;
+          }
+
+          if (!text.trim()) {
+            preAnalysisDiv.style.display = 'block';
+            preAnalysisDiv.innerHTML = `
+              <div class="warning">
+                <strong>Avertissement :</strong> Aucun contenu détecté.
+              </div>
+            `;
+            return;
+          }
+
+          const response = await fetch(`${API_URL}/pre-analyze`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, target_role: targetRole })
+          });
+
+          const preResults = await response.json();
+          if (!preResults.success) {
+            throw new Error(preResults.error);
+          }
+
+          let html = '<h3>Pré-analyse du CV</h3>';
+          html += `
+            <div class="warning">
+              <strong>Poste cible :</strong> ${targetRole}<br>
+              <strong>Compétences clés trouvées :</strong> ${preResults.keyword_analysis[targetRole].found.length}/${preResults.keyword_analysis[targetRole].total} (${isFinite(preResults.keyword_analysis[targetRole].percentage) ? preResults.keyword_analysis[targetRole].percentage.toFixed(1) : '0.0'}%)<br>
+              <strong>Sections détectées :</strong> ${preResults.sections.found}/${preResults.sections.total}<br>
+              <strong>Compatibilité ATS :</strong> ${preResults.ats.compatible ? 'Bonne' : 'Amélioration nécessaire'}
+            </div>
+            <h4>Compatibilité avec d'autres rôles :</h4>
+          `;
+
+          const roleScores = Object.keys(preResults.keyword_analysis)
+            .filter(key => key !== 'target_role_coverage')
+            .map(role => ({
+              role,
+              score: isFinite(preResults.keyword_analysis[role].percentage) ? preResults.keyword_analysis[role].percentage : 0,
+              found: preResults.keyword_analysis[role].found
+            }))
+            .sort((a, b) => b.score - a.score);
+
+          roleScores.forEach(({ role, score, found }) => {
+            const roleClass = score >= 70 ? 'role-low' : score >= 40 ? 'role-medium' : 'role-high';
+            html += `
+              <div class="role-item ${roleClass}">
+                <strong>${role.charAt(0).toUpperCase() + role.slice(1).replace('_', ' ')} :</strong> ${score.toFixed(1)}% 
+                (${found.length} compétences trouvées : ${found.slice(0, 3).join(', ') || 'aucune'})
+              </div>
+            `;
+          });
+
+          preAnalysisDiv.style.display = 'block';
+          preAnalysisDiv.innerHTML = html;
+        } catch (error) {
+          preAnalysisDiv.style.display = 'block';
+          preAnalysisDiv.innerHTML = `
+            <div class="error">
+              <strong>Erreur :</strong> ${error.message}
+            </div>
+          `;
+        }
+      }
+
+      function detectLanguage(text) {
+        const textLower = text.toLowerCase();
+        const frenchIndicators = ['expérience', 'compétences', 'projets', 'éducation', 'stage', 
+                                 'entreprise', 'curriculum vitae', 'cv', 'mission', 'tâches'];
+        const englishIndicators = ['experience', 'skills', 'projects', 'education', 'internship', 
+                                  'company', 'resume', 'objective', 'mission', 'tasks'];
+        
+        const frCount = frenchIndicators.reduce((count, word) => count + (textLower.includes(word) ? 1 : 0), 0);
+        const enCount = englishIndicators.reduce((count, word) => count + (textLower.includes(word) ? 1 : 0), 0);
+        
+        return frCount > enCount ? 'fr' : 'en';
+      }
+
+      async function extractTextFromPDF(file) {
+        return new Promise((resolve, reject) => {
+          const fileReader = new FileReader();
+          fileReader.onload = function () {
+            const typedarray = new Uint8Array(this.result);
+            pdfjsLib.getDocument(typedarray).promise.then(pdf => {
+              const numPages = pdf.numPages;
+              const pagePromises = [];
+              for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+                pagePromises.push(
+                  pdf.getPage(pageNum).then(page => {
+                    return page.getTextContent().then(textContent => {
+                      return textContent.items.map(item => item.str).join(' ');
+                    });
+                  })
+                );
+              }
+              Promise.all(pagePromises).then(pageTexts => resolve(pageTexts.join('\n')));
+            }).catch(reject);
+          };
+          fileReader.readAsArrayBuffer(file);
+        });
+      }
+
+      async function analyzeResume() {
+        const file = fileInput.files[0];
+        const targetRole = document.getElementById('targetRole').value;
+
+        if (!file) return;
+
+        loading.style.display = 'block';
+        resultsSection.style.display = 'none';
+
+        try {
+          let text = '';
+          if (file.type === 'application/pdf') {
+            text = await extractTextFromPDF(file);
+          } else if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
+            text = await file.text();
+          } else {
+            throw new Error('Format de fichier non supporté');
+          }
+
+          const response = await fetch(`${API_URL}/analyze-text`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, target_role: targetRole })
+          });
+
+          const analysis = await response.json();
+
+          if (analysis.success) {
+            currentAnalysis = analysis;
+            displayResults(analysis);
+          } else {
+            throw new Error(analysis.error || 'Erreur d\'analyse');
+          }
+
+          loading.style.display = 'none';
+        } catch (error) {
+          loading.style.display = 'none';
+          resultsContent.innerHTML = `
+            <div class="error">
+              <strong>Erreur :</strong> ${error.message}
+            </div>
+          `;
+          resultsSection.style.display = 'block';
+        }
+      }
+
+      async function downloadReport(format) {
+        if (!currentAnalysis) {
+          alert('Aucune analyse disponible');
+          return;
+        }
+
+        try {
+          if (format === 'txt') {
+            const response = await fetch(`${API_URL}/generate-report`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ analysis: currentAnalysis })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+              const blob = new Blob([result.report], { type: 'text/plain' });
+              const url = window.URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `rapport_cv_${new Date().getTime()}.txt`;
+              document.body.appendChild(a);
+              a.click();
+              window.URL.revokeObjectURL(url);
+              document.body.removeChild(a);
+            } else {
+              throw new Error(result.error);
+            }
+          } else if (format === 'json') {
+            const blob = new Blob([JSON.stringify(currentAnalysis, null, 2)], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `analyse_cv_${new Date().getTime()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+          }
+        } catch (error) {
+          loading.style.display = 'none';
+          alert('Erreur lors de la génération du rapport : ' + error.message);
+        }
+      }
+
+      async function analyzeText() {
+        const text = resumeText.value;
+        const targetRole = document.getElementById('targetRoleText').value;
+
+        if (!text.trim()) {
+          alert('Veuillez coller le contenu de votre CV');
+          return;
+        }
+
+        loading.style.display = 'block';
+        resultsSection.style.display = 'none';
+
+        try {
+          const response = await fetch(`${API_URL}/analyze-text`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, target_role: targetRole })
+          });
+
+          const analysis = await response.json();
+
+          if (analysis.success) {
+            currentAnalysis = analysis;
+            displayResults(analysis);
+          } else {
+            throw new Error(analysis.error || 'Erreur d\'analyse');
+          }
+
+          loading.style.display = 'none';
+        } catch (error) {
+          loading.style.display = 'none';
+          resultsContent.innerHTML = `
+            <div class="error">
+              <strong>Erreur :</strong> ${error.message}
+            </div>
+          `;
+          resultsSection.style.display = 'block';
+        }
+      }
+
+      function displayResults(analysis) {
+        if (!analysis || typeof analysis.score !== 'number' || typeof analysis.ats_score !== 'number') {
+          resultsContent.innerHTML = `
+            <div class="error">
+              <strong>Erreur :</strong> Résultats d'analyse invalides ou incomplets
+            </div>
+          `;
+          resultsSection.style.display = 'block';
+          return;
+        }
+
+        const scoreColor = analysis.score >= 80 ? '#10b981' : analysis.score >= 60 ? '#f59e0b' : '#ef4444';
+        const atsColor = analysis.ats_score >= 80 ? '#10b981' : analysis.ats_score >= 60 ? '#f59e0b' : '#ef4444';
+
+        let recommendationsHtml = '';
+        analysis.recommendations.forEach(rec => {
+          const priorityClass = `priority-${rec.priority}`;
+          const typeClass = rec.type === 'keyword_tip' ? 'keyword-tip' : '';
+          recommendationsHtml += `
+            <div class="recommendation-item ${priorityClass} ${typeClass}">
+              ${rec.type === 'keyword_tip' ? '<strong>Conseil spécifique :</strong> ' : ''}${rec.message}
+            </div>
+          `;
+        });
+
+        const targetSkills = analysis.keyword_analysis[analysis.target_role]?.found || [];
+        const skillsHtml = targetSkills.map(skill => `<span class="skill-tag">${skill}</span>`).join('');
+
+        resultsContent.innerHTML = `
+          <div class="score-display">
+            <div class="score-container">
+              <div>
+                <div class="score-circle" style="border-color: ${scoreColor}">
+                  ${isFinite(analysis.score) ? analysis.score.toFixed(1) : 'N/A'}
+                </div>
+                <h3>Score Global</h3>
+                <p>${getScoreMessage(analysis.score)}</p>
+              </div>
+              <div>
+                <div class="score-circle" style="border-color: ${atsColor}">
+                  ${isFinite(analysis.ats_score) ? analysis.ats_score.toFixed(1) : 'N/A'}
+                </div>
+                <h3>Score ATS</h3>
+                <p>${getScoreMessage(analysis.ats_score)}</p>
+              </div>
+            </div>
+            <p>
+              <small>
+                Langue détectée : ${analysis.language === 'fr' ? 'Français' : 'Anglais'} | 
+                Poste cible : ${analysis.target_role}
+              </small>
+            </p>
+          </div>
+
+          <div class="cross-role-analysis">
+            <h3>Compatibilité avec d'autres rôles</h3>
+            <canvas id="crossRoleChart"></canvas>
+            ${generateCrossRoleResults(analysis)}
+          </div>
+
+          <div class="analysis-grid">
+            <div class="metric-card">
+              <div>📋</div>
+              <div class="metric-value">${isFinite(analysis.detailed_scores.sections) ? analysis.detailed_scores.sections.toFixed(1) : 'N/A'}/25</div>
+              <div>Sections</div>
+            </div>
+            <div class="metric-card">
+              <div>🔧</div>
+              <div class="metric-value">${isFinite(analysis.detailed_scores.keywords) ? analysis.detailed_scores.keywords.toFixed(1) : 'N/A'}/35</div>
+              <div>Compétences</div>
+            </div>
+            <div class="metric-card">
+              <div>📈</div>
+              <div class="metric-value">${isFinite(analysis.detailed_scores.quantified) ? analysis.detailed_scores.quantified.toFixed(1) : 'N/A'}/20</div>
+              <div>Résultats</div>
+            </div>
+            <div class="metric-card">
+              <div>💪</div>
+              <div class="metric-value">${isFinite(analysis.detailed_scores.soft_skills) ? analysis.detailed_scores.soft_skills.toFixed(1) : 'N/A'}/10</div>
+              <div>Soft Skills</div>
+            </div>
+            <div class="metric-card">
+              <div>📖</div>
+              <div class="metric-value">${isFinite(analysis.detailed_scores.readability) ? analysis.detailed_scores.readability.toFixed(1) : 'N/A'}/10</div>
+              <div>Lisibilité</div>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <h4>🔧 Compétences ${analysis.target_role} identifiées :</h4>
+            <div style="margin-top: 0.75rem;">
+              ${skillsHtml || '<em>Aucune compétence spécifique trouvée</em>'}
+            </div>
+            <p style="margin-top: 0.75rem; font-size: 0.85rem; color: #6b7280;">
+              ${analysis.keyword_analysis.target_role_coverage?.found || 0}/
+              ${analysis.keyword_analysis.target_role_coverage?.total || 0} compétences trouvées
+              (${isFinite(analysis.keyword_analysis.target_role_coverage?.percentage) ? analysis.keyword_analysis.target_role_coverage.percentage.toFixed(1) : '0.0'}%)
+            </p>
+          </div>
+
+          <div class="recommendations">
+            <h3>💡 Recommandations d'amélioration</h3>
+            ${recommendationsHtml || '<p>Excellent travail ! Votre CV est bien optimisé.</p>'}
+          </div>
+
+          <div class="action-buttons">
+            <button onclick="downloadReport('txt')" class="btn-secondary">📄 Télécharger Rapport TXT</button>
+            <button onclick="downloadReport('json')" class="btn-secondary">📊 Télécharger JSON</button>
+          </div>
+        `;
+
+        renderCrossRoleChart(analysis);
+        resultsSection.style.display = 'block';
+      }
+
+      function renderCrossRoleChart(analysis) {
+        const ctx = document.getElementById('crossRoleChart').getContext('2d');
+        const roleScores = Object.keys(analysis.keyword_analysis)
+          .filter(key => key !== 'target_role_coverage' && analysis.keyword_analysis[key].percentage !== undefined)
+          .map(role => ({
+            role: role.charAt(0).toUpperCase() + role.slice(1).replace('_', ' '),
+            score: isFinite(analysis.keyword_analysis[role].percentage) ? analysis.keyword_analysis[role].percentage : 0
+          }))
+          .sort((a, b) => b.score - a.score);
+
+        const chart = {
+          type: 'bar',
+          data: {
+            labels: roleScores.map(item => item.role),
+            datasets: [{
+              label: 'Compatibilité (%)',
+              data: roleScores.map(item => item.score),
+              backgroundColor: [
+                '#4f46e5', '#7c3aed', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899'
+              ],
+              borderColor: [
+                '#3c37b0', '#5b21b6', '#059669', '#d97706', '#b91c1c', '#2563eb', '#db2777'
+              ],
+              borderWidth: 1
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            scales: {
+              x: {
+                beginAtZero: true,
+                max: 100,
+                title: { display: true, text: 'Pourcentage de compatibilité' }
+              },
+              y: { title: { display: true, text: 'Rôles' } }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: context => `${context.parsed.x.toFixed(1)}%`
+                }
+              }
+            }
+          }
+        };
+        new Chart(ctx, chart);
+      }
+
+      function generateCrossRoleResults(analysis) {
+        if (!analysis.keyword_analysis) {
+          return '<div class="error">Erreur : Données d\'analyse des rôles manquantes</div>';
+        }
+
+        const roleScores = Object.keys(analysis.keyword_analysis)
+          .filter(key => key !== 'target_role_coverage' && analysis.keyword_analysis[key].percentage !== undefined)
+          .map(role => ({
+            role,
+            score: isFinite(analysis.keyword_analysis[role].percentage) ? analysis.keyword_analysis[role].percentage : 0,
+            found: analysis.keyword_analysis[role].found || []
+          }))
+          .sort((a, b) => b.score - a.score);
+
+        let html = '';
+        roleScores.forEach(({ role, score, found }) => {
+          const roleClass = score >= 70 ? 'role-low' : score >= 40 ? 'role-medium' : 'role-high';
+          html += `
+            <div class="role-item ${roleClass}">
+              <strong>${role.charAt(0).toUpperCase() + role.slice(1).replace('_', ' ')} :</strong> ${score.toFixed(1)}% 
+              (${found.length} compétences trouvées : ${found.slice(0, 3).join(', ') || 'aucune'})
+            </div>
+          `;
+        });
+
+        return html || '<div class="warning">Aucun résultat de compatibilité pour d\'autres rôles</div>';
+      }
+
+      function getScoreMessage(score) {
+        if (!isFinite(score)) return 'Score non disponible';
+        if (score >= 90) return 'Excellent ! Votre CV est optimisé';
+        if (score >= 80) return 'Très bon score, quelques améliorations possibles';
+        if (score >= 70) return 'Bon score, continuez les améliorations';
+        if (score >= 60) return 'Score moyen, des améliorations sont nécessaires';
+        return 'Score faible, travaillez votre CV';
+      }
+    </script>
+  </body>
+</html>
